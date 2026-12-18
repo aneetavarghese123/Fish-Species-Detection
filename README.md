@@ -6,6 +6,25 @@ The pipeline implements an **Open-Set Fallback Mechanism**: if an entity is dete
 
 ---
 
+## 📸 Output Screenshots
+
+Results from running the web dashboard on a 10-second aquarium clip with the YOLO11 model (CPU): 15 unique fish tracked, 1,516 detections, dominant species Koi.
+
+**Web dashboard: annotated playback with live stats**
+
+![Dashboard detection view](screenshots/01_dashboard_detection.jpg)
+
+**Species census and tracked-fish table**
+
+![Species census breakdown](screenshots/02_dashboard_census.jpg)
+
+**Annotated output frames (species label, confidence, ByteTrack ID, motion trails)**
+
+![Annotated frame 93](screenshots/03_annotated_frame_93.jpg)
+![Annotated frame 232](screenshots/04_annotated_frame_232.jpg)
+
+---
+
 ## 📋 Features
 
 - **Multi-Format Inference Engine:** Native support for YOLO `.pt` checkpoints and exported `.onnx` models.
