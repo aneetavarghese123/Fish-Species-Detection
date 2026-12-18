@@ -28,26 +28,6 @@ The pipeline implements an **Open-Set Fallback Mechanism**: if an entity is dete
 
 ---
 
-## 🐟 Bengal Fish Species Catalog (33 Classes)
-
-The pre-trained model `yolo11x_bengal_best.pt` classifies 33 distinct Bengal fish species:
-
-| ID | Species | ID | Species | ID | Species |
-|---|---|---|---|---|---|
-| `0` | **Batashi** | `11` | **Mola** | `22` | **Telapia** |
-| `1` | **Bele** | `12` | **Mrigel** | `23` | **Tengra** |
-| `2` | **Chanda** | `13` | **Pabda** | `24` | **Veda** |
-| `3` | **Chapila** | `14` | **Pangas** | `25` | **Vetki** |
-| `4` | **Chela** | `15` | **Puti** | `26` | **ayer** |
-| `5` | **Foli** | `16` | **Rui** | `27` | **boyal** |
-| `6` | **Ilish** | `17` | **Rupchada** | `28` | **chitol** |
-| `7` | **Kajuli** | `18` | **Shol** | `29` | **kalbaus** |
-| `8` | **Kayakanta** | `19` | **Sorputi** | `30` | **katol** |
-| `9` | **Koi** | `20` | **Taki** | `31` | **kholshe** |
-| `10` | **Magur** | `21` | **Tarabaim** | `32` | **shing** |
-
----
-
 ## 🚀 Installation & Environment Setup
 
 ### 1. Prerequisites
