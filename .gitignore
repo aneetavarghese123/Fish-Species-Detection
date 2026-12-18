@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# Large weights (CLIP downloads its own; >100 MB GitHub limit)
+weights/
+
+# Web app runtime files
+static/uploads/
+static/outputs/
+
+# Data and media (kept local)
+dataset/
+input_videos/
+output_videos/*
+!output_videos/.gitkeep
+*.mp4
+*.avi
+*.mov
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

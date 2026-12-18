@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fish Detection System - Real-Time Species Tracking</title>
+  <meta name="description" content="Production-grade AI dashboard for real-time fish detection, species classification, and ByteTrack multi-object persistent inventory tracking.">
+  
+  <!-- Modern Typography from Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="/static/style.css?v=3.4.0">
+</head>
+<body>
+  <div class="app-background">
+    <div class="glow-orb orb-1"></div>
+    <div class="glow-orb orb-2"></div>
+    <div class="glow-orb orb-3"></div>
+  </div>
+
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-brand">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24" width="28" height="28" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6.5 12c.94-3.46 4.94-6 8.5-6 3.56 0 6.06 2.54 7 6-.94 3.47-3.44 6-7 6s-7.56-2.53-8.5-6Z"></path>
+            <path d="M18 12v.5"></path>
+            <path d="M16 10l-4 4"></path>
+            <path d="M2 12l4-4v8z"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Fish <span>Detection</span> System</h1>
+          <p class="brand-subtitle">Real-Time Detection, Species Identification & Multi-Object Tracking</p>
+        </div>
+      </div>
+
+      <div class="header-actions" style="display:flex; gap:12px; align-items:center;">
+        <button type="button" class="btn-theme-toggle" id="btnAccuracyModal" title="View Training &amp; Validation Accuracy Graph" style="gap:6px; padding:0 12px;">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+          </svg>
+          <span>Accuracy Graph</span>
+        </button>
+        <button type="button" class="btn-theme-toggle" id="btnThemeToggle" title="Toggle White and Black Theme">
+          <svg id="themeIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+          <span id="themeToggleText">Light</span>
+        </button>
+        <div class="hardware-pill" id="activeModelPill">
+          <span class="status-dot"></span>
+          <span class="hw-text" id="activeModelPillText">Model: YOLO11</span>
+        </div>
+        <div class="hardware-pill" id="hardwarePill">
+          <span class="status-dot pulsing"></span>
+          <span class="hw-text" id="hwDeviceText">Detecting Hardware...</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Workspace Grid -->
+    <main class="main-grid">
+      <!-- Left Control Panel -->
+      <aside class="control-panel glass-card">
+        <div class="panel-section">
+          <h2 class="section-title">1. Upload Video</h2>
+          
+          <!-- File Dropzone (Primary Action) -->
+          <div class="dropzone" id="dropzone">
+            <input type="file" id="fileInput" accept="video/mp4,video/avi,video/mov,video/mkv" class="file-input-hidden">
+            <div class="dropzone-content">
+              <svg class="dropzone-icon" viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+              <p class="dropzone-text"><strong>Drag & Drop</strong> any video here</p>
+              <span class="dropzone-hint">or click to browse (.mp4, .mov, .avi)</span>
+            </div>
+            <div class="file-selected-badge" id="fileSelectedBadge" style="display: none;">
+              <span class="file-name" id="selectedFileName">video.mp4</span>
+              <button type="button" class="btn-clear" id="btnClearFile">&times;</button>
+            </div>
+          </div>
+
+          <!-- Live Camera — Collapsible Side Option -->
+          <div class="live-camera-side-option">
+            <button type="button" class="live-camera-toggle-btn" id="btnToggleLiveCameraPanel" aria-expanded="false">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                <circle cx="12" cy="13" r="4"></circle>
+              </svg>
+              <span>Live Camera Stream</span>
+              <span class="side-option-badge">Optional</span>
+              <svg class="chevron-icon" id="liveCameraChevron" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+            <div class="live-camera-panel" id="liveCameraPanel" style="display:none;">
+              <p class="live-camera-hint">Use your webcam for real-time AI fish tracking. Upload a video above for the full analysis &amp; export experience.</p>
+              <div class="preset-chips" id="presetChipsContainer">
+                <button type="button" class="preset-chip" id="chipLiveWebcam" data-filename="webcam" data-target="Live Camera">
+                  <span>📹 Live Camera</span> <small style="opacity:0.85">(USB / Camera 0)</small>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <h2 class="section-title">2. Inference Engine & Parameters</h2>
+
+          <!-- Model Selector -->
+          <div class="control-group">
+            <label class="control-label" for="modelSelect">Vision Model</label>
+            <div class="select-wrapper">
+              <select id="modelSelect" class="form-select">
+                <option value="merged" selected>YOLO11 Fish Detection Model</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Sliders -->
+          <div class="control-group">
+            <div class="slider-header">
+              <label class="control-label" for="confSlider">Detection Confidence</label>
+              <span class="slider-val-badge" id="confBadge">0.15</span>
+            </div>
+            <input type="range" id="confSlider" min="0.10" max="0.90" step="0.05" value="0.15" class="slider">
+          </div>
+
+          <div class="control-group">
+            <div class="slider-header">
+              <label class="control-label" for="unknownSlider">Unknown / Fallback Threshold</label>
+              <span class="slider-val-badge" id="unknownBadge">0.35</span>
+            </div>
+            <input type="range" id="unknownSlider" min="0.10" max="0.90" step="0.05" value="0.35" class="slider">
+          </div>
+
+          <!-- Toggles -->
+          <div class="toggle-row">
+            <div class="toggle-item">
+              <label class="toggle-switch">
+                <input type="checkbox" id="trackingToggle" checked>
+                <span class="toggle-slider"></span>
+              </label>
+              <div class="toggle-text">
+                <span class="toggle-title">ByteTrack Persistent IDs</span>
+                <span class="toggle-desc">Unique fish census & tracking</span>
+              </div>
+            </div>
+
+            <div class="toggle-item">
+              <label class="toggle-switch">
+                <input type="checkbox" id="trailsToggle" checked>
+                <span class="toggle-slider"></span>
+              </label>
+              <div class="toggle-text">
+                <span class="toggle-title">Motion Trails</span>
+                <span class="toggle-desc">Render swimming trajectories</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="action-buttons-group">
+            <!-- Start / Stop Live Tracking Stream -->
+            <button type="button" class="btn-live-stream" id="btnToggleLiveStream">
+              <span class="live-dot-icon"></span>
+              <span id="btnLiveStreamText">🔴 Start Live Tracking Stream</span>
+            </button>
+
+            <!-- Full Video Analysis & Export -->
+            <button type="button" class="btn-primary" id="btnStartProcess">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+              </svg>
+              <span>⚡ Full Video Analysis & Export</span>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Center & Right Video Stage & Telemetry -->
+      <section class="video-stage">
+        <!-- Progress Bar (shown when processing) -->
+        <div class="processing-overlay glass-card" id="processingOverlay" style="display: none;">
+          <div class="spinner-ring"></div>
+          <h3 class="processing-title">Saving Annotated Video...</h3>
+          <div class="progress-track">
+            <div class="progress-fill" id="progressBarFill"></div>
+          </div>
+        </div>
+
+        <!-- Video Player Card -->
+        <div class="player-card glass-card">
+          <div class="player-header">
+            <div class="player-title-group">
+              <h2 class="player-title" id="playerTitle">Live Fish Tracking Feed</h2>
+              <span class="badge-tag" id="playerTag">Live GPU Stream</span>
+            </div>
+
+            <!-- View Mode Switcher -->
+            <div class="mode-tabs">
+              <button type="button" class="mode-tab active" id="tabLiveStream">
+                <span class="tab-dot live"></span>
+                <span>Live Stream</span>
+              </button>
+              <button type="button" class="mode-tab" id="tabRecordedVideo">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor">
+                  <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                </svg>
+                <span>Recorded Video</span>
+              </button>
+            </div>
+
+            <div class="player-actions" id="playerActions" style="display: none;">
+              <a href="#" class="btn-outline-sm" id="btnDownloadMp4" download>
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span>Export MP4</span>
+              </a>
+              <a href="#" class="btn-outline-sm" id="btnDownloadJson" download>
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                  <line x1="16" y1="13" x2="8" y2="13"></line>
+                  <line x1="16" y1="17" x2="8" y2="17"></line>
+                </svg>
+                <span>Telemetry JSON</span>
+              </a>
+              <a href="#" class="btn-outline-sm" id="btnDownloadCsv" download>
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                  <path d="M8 13h2a2 2 0 1 0 0-4H8v8"></path>
+                </svg>
+                <span>Summary CSV</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="video-container" id="videoContainer">
+            <!-- Camera Standby Screen (Shown when camera is off) -->
+            <div id="cameraStandbyScreen" class="standby-screen" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 440px; border-radius: 14px; text-align: center; padding: 40px 20px;">
+              <div class="standby-icon-ring">
+                <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                  <circle cx="12" cy="13" r="4"></circle>
+                </svg>
+              </div>
+              <h3 style="font-size: 1.3rem; font-weight: 700; margin-bottom: 8px;">Live Camera in Standby</h3>
+              <p style="font-size: 0.92rem; color: var(--text-muted); max-width: 440px; margin-bottom: 22px; line-height: 1.5;">The camera is paused by default for privacy. Click below or use the control panel to activate real-time AI fish detection.</p>
+              <button type="button" class="btn-live-stream" id="btnStandbyStart" style="max-width: 280px;">
+                <span class="live-dot-icon"></span>
+                <span>🔴 Start Live Camera Feed</span>
+              </button>
+            </div>
+
+            <!-- Live Stream Feed Image (MJPEG) -->
+            <img id="liveStreamFeed" class="live-stream-img" alt="Live GPU Fish Tracking Feed" style="display: none;">
+
+            <!-- Recorded HTML5 Video Player -->
+            <video id="videoPlayer" class="recorded-video" controls playsinline preload="none" style="display: none;">
+            </video>
+
+            <!-- Live Status Overlay Badge -->
+            <div class="live-indicator-overlay" id="liveIndicatorOverlay" style="display: none;">
+              <span class="live-beacon"></span>
+              <span class="live-lbl">LIVE GPU TRACKING</span>
+              <span class="live-fps-pill" id="liveFpsBadge">0.0 FPS</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Metric KPI Cards -->
+        <div class="metrics-grid">
+          <div class="metric-card glass-card">
+            <div class="metric-icon icon-cyan">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M12 6v6l4 2"></path>
+              </svg>
+            </div>
+            <div class="metric-info">
+              <span class="metric-label">Inference Speed</span>
+              <span class="metric-val" id="valFps">0.0 FPS</span>
+              <span class="metric-sub" id="valSpeedSub">Hardware: Standby</span>
+            </div>
+          </div>
+
+          <div class="metric-card glass-card">
+            <div class="metric-icon icon-emerald">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+              </svg>
+            </div>
+            <div class="metric-info">
+              <span class="metric-label">Unique Fish Count</span>
+              <span class="metric-val" id="valUnique">0 Individuals</span>
+              <span class="metric-sub" id="valUniqueSub">Awaiting video / camera stream</span>
+            </div>
+          </div>
+
+          <div class="metric-card glass-card">
+            <div class="metric-icon icon-amber">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+              </svg>
+            </div>
+            <div class="metric-info">
+              <span class="metric-label">Dominant Species</span>
+              <span class="metric-val" id="valSpecies">None</span>
+              <span class="metric-sub" id="valConfSub">Sensor idle</span>
+            </div>
+          </div>
+
+          <div class="metric-card glass-card">
+            <div class="metric-icon icon-purple">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                <line x1="8" y1="21" x2="16" y2="21"></line>
+                <line x1="12" y1="17" x2="12" y2="21"></line>
+              </svg>
+            </div>
+            <div class="metric-info">
+              <span class="metric-label">Total Detections</span>
+              <span class="metric-val" id="valDetections">0 BBoxes</span>
+              <span class="metric-sub" id="valDurationSub">0 frames (0.0s)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Telemetry Breakdown Deck -->
+        <div class="telemetry-grid">
+          <!-- Species Chart Card -->
+          <div class="chart-card glass-card">
+            <h3 class="card-title">Species Census Breakdown</h3>
+            <div class="chart-wrapper">
+              <div class="doughnut-container">
+                <svg class="doughnut-svg" id="speciesSvg" viewBox="0 0 160 160">
+                  <circle cx="80" cy="80" r="60" fill="none" stroke="#161e31" stroke-width="20"></circle>
+                  <circle id="speciesCirclePrimary" cx="80" cy="80" r="60" fill="none" stroke="#10b981" stroke-width="20" stroke-dasharray="0 377" stroke-dashoffset="0" stroke-linecap="round"></circle>
+                </svg>
+                <div class="doughnut-center-text">
+                  <span class="center-num" id="chartCenterNum">0</span>
+                  <span class="center-label" id="chartCenterLabel">Fish</span>
+                </div>
+              </div>
+              <div class="species-legend" id="speciesLegendContainer">
+                <div class="legend-item">
+                  <span style="color: var(--text-dim); font-size: 0.85rem;">No active detections recorded</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Individual Fish Manifest -->
+          <div class="manifest-card glass-card">
+            <h3 class="card-title">Tracked Fish</h3>
+            <div class="table-scroll">
+              <table class="manifest-table">
+                <thead>
+                  <tr>
+                    <th>Track ID</th>
+                    <th>Classified Species</th>
+                    <th>Peak Conf</th>
+                    <th>Frames Seen</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="manifestTableBody">
+                  <tr>
+                    <td colspan="5" style="text-align: center; color: var(--text-dim); padding: 24px;">
+                      Awaiting live camera feed or uploaded video...
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal Dialog for Accuracy Analytics -->
+  <div class="modal-backdrop" id="accuracyModal" style="display: none;">
+    <div class="modal-dialog glass-card">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <h2 class="modal-title" style="display:flex; align-items:center; gap:8px;">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#0284c7" stroke-width="2.2">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+            </svg>
+            <span>Model Training &amp; Accuracy Analytics</span>
+          </h2>
+          <p class="modal-subtitle">Empirical validation metrics extracted from fine-tuned YOLO11 model (25 epochs)</p>
+        </div>
+        <button type="button" class="btn-close-modal" id="btnCloseAccuracyModal" aria-label="Close modal">&times;</button>
+      </div>
+
+      <!-- Quick KPI summary pills -->
+      <div class="modal-kpi-bar">
+        <div class="modal-kpi"><span class="kpi-label">Accuracy</span><span class="kpi-val highlight-blue">85.2%</span></div>
+        <div class="modal-kpi"><span class="kpi-label">Precision</span><span class="kpi-val">81.0%</span></div>
+        <div class="modal-kpi"><span class="kpi-label">Recall</span><span class="kpi-val">76.6%</span></div>
+        <div class="modal-kpi"><span class="kpi-label">F1-Score</span><span class="kpi-val highlight-green">78.7%</span></div>
+        <div class="modal-kpi"><span class="kpi-label">mAP@50</span><span class="kpi-val highlight-purple">81.6%</span></div>
+        <div class="modal-kpi"><span class="kpi-label">Strict mAP</span><span class="kpi-val">67.9%</span></div>
+      </div>
+
+      <!-- Tab Switcher -->
+      <div class="modal-tabs">
+        <button type="button" class="modal-tab active" id="tabAccDual">
+          <span>📊 Model Accuracy Bar Chart</span>
+        </button>
+        <button type="button" class="modal-tab" id="tabAccSpecies">
+          <span>🐟 Species Accuracy Bar Chart</span>
+        </button>
+        <button type="button" class="modal-tab" id="tabAccComparison">
+          <span>🆚 Model Comparison</span>
+        </button>
+        <button type="button" class="modal-tab" id="tabAccDashboard">
+          <span>📈 Training Convergence Curves</span>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="modal-img-wrapper" id="imgWrapperDual">
+          <img src="/static/accuracy_graph.png?v=2" alt="YOLO11 Model Accuracy &amp; Performance" class="modal-graph-img" id="imgAccGraph" />
+        </div>
+        <div class="modal-img-wrapper" id="imgWrapperSpecies" style="display: none;">
+          <img src="/static/species_accuracy_graph.png?v=2" alt="Fish Species Classification Accuracy" class="modal-graph-img" id="imgAccSpecies" />
+        </div>
+        <div class="modal-img-wrapper" id="imgWrapperComparison" style="display: none;">
+          <img src="/static/model_accuracy_comparison.png?v=2" alt="Model Accuracy Comparison" class="modal-graph-img" id="imgAccComparison" />
+        </div>
+        <div class="modal-img-wrapper" id="imgWrapperDashboard" style="display: none;">
+          <img src="/static/training_accuracy_dashboard.png?v=2" alt="Training Convergence Dashboard" class="modal-graph-img" id="imgAccDashboard" />
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="modal-footer-info">
+          <span>Architecture: YOLO11s · 25 Epochs · 4 Species: Tilapia, Koi, Catfish, Snakehead</span>
+        </div>
+        <div class="modal-footer-actions">
+          <a href="/static/accuracy_graph.png" download="yolo11_accuracy_graph.png" class="btn-outline-sm" id="btnDownloadCurrentGraph">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>Download High-Res PNG</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js?v=3.6.0"></script>
+</body>
+
+</html>

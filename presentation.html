@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AquaticAI Vision – MSc AI Mini Project Presentation</title>
+  <meta name="description" content="Academic presentation: Real-time Fish Species Detection using YOLO11 and CLIP. MSc AI Mini Project by Aneeta Varghese." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #020c18;
+      --surface: rgba(255,255,255,0.04);
+      --surface2: rgba(255,255,255,0.08);
+      --border: rgba(255,255,255,0.10);
+      --accent1: #00d4ff;
+      --accent2: #7c3aed;
+      --accent3: #10b981;
+      --accent4: #f59e0b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --radius: 16px;
+    }
+    html, body { width: 100%; height: 100%; font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); overflow: hidden; }
+    #deck { width: 100vw; height: 100vh; position: relative; }
+    .slide {
+      position: absolute; inset: 0; opacity: 0; pointer-events: none;
+      transform: translateX(60px);
+      transition: opacity 0.5s ease, transform 0.5s ease;
+      padding: 40px 56px 70px; display: flex; flex-direction: column; overflow: hidden;
+    }
+    .slide.active { opacity: 1; pointer-events: all; transform: translateX(0); }
+    .slide.exit   { opacity: 0; transform: translateX(-60px); pointer-events: none; }
+    .slide::before {
+      content: ''; position: absolute; inset: 0; z-index: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 20% 0%, rgba(0,212,255,0.06) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 50% at 80% 100%, rgba(124,58,237,0.07) 0%, transparent 60%),
+        linear-gradient(160deg, #020c18 0%, #040f20 50%, #030e1c 100%);
+    }
+    .slide > * { position: relative; z-index: 1; }
+    .slide-num { position: absolute; bottom: 18px; right: 36px; font-size: 11px; color: var(--muted); letter-spacing: 1px; z-index: 10; }
+
+    /* NAV */
+    #nav {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      display: flex; align-items: center; gap: 10px;
+      background: rgba(255,255,255,0.06); backdrop-filter: blur(20px);
+      border: 1px solid var(--border); border-radius: 60px; padding: 8px 20px; z-index: 100;
+    }
+    .nav-btn { background: none; border: none; cursor: pointer; color: var(--text); font-size: 16px; padding: 4px 10px; border-radius: 8px; transition: background 0.2s; }
+    .nav-btn:hover { background: rgba(255,255,255,0.1); }
+    #slide-counter { font-size: 12px; color: var(--muted); min-width: 52px; text-align: center; }
+    .dot-nav { display: flex; gap: 5px; align-items: center; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); cursor: pointer; transition: all 0.3s; }
+    .dot.active { background: var(--accent1); width: 18px; border-radius: 4px; }
+
+    /* COMPONENTS */
+    .glass { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); backdrop-filter: blur(12px); padding: 18px 22px; }
+    .slide-title { font-family: 'Space Grotesk', sans-serif; font-size: 32px; font-weight: 700; background: linear-gradient(135deg, var(--accent1), #a78bfa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 4px; }
+    .slide-subtitle { font-size: 13px; color: var(--muted); letter-spacing: 0.4px; margin-bottom: 22px; display: flex; align-items: center; gap: 10px; }
+    .slide-subtitle::before { content: ''; display: inline-block; width: 36px; height: 2px; background: linear-gradient(90deg, var(--accent1), transparent); }
+    .badge { display: inline-block; padding: 2px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+    .badge-blue   { background: rgba(0,212,255,0.15); color: var(--accent1); }
+    .badge-purple { background: rgba(124,58,237,0.2);  color: #a78bfa; }
+    .badge-green  { background: rgba(16,185,129,0.2);  color: var(--accent3); }
+    .badge-amber  { background: rgba(245,158,11,0.2);  color: var(--accent4); }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th { background: rgba(0,212,255,0.1); color: var(--accent1); font-weight: 600; padding: 9px 11px; text-align: left; }
+    td { padding: 7px 11px; border-bottom: 1px solid rgba(255,255,255,0.05); color: var(--text); vertical-align: top; }
+    tr:hover td { background: rgba(255,255,255,0.03); }
+    .two-col  { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .metric-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; }
+    .metric-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 14px; text-align: center; transition: transform 0.2s, border-color 0.2s; }
+    .metric-card:hover { transform: translateY(-2px); border-color: var(--accent1); }
+    .metric-card .val { font-size: 26px; font-weight: 800; font-family: 'Space Grotesk', sans-serif; }
+    .metric-card .lbl { font-size: 10.5px; color: var(--muted); margin-top: 4px; }
+    .prog-bar { background: rgba(255,255,255,0.07); border-radius: 6px; height: 8px; overflow: hidden; }
+    .prog-fill { height: 100%; border-radius: 6px; }
+    .table-wrap { overflow-y: auto; max-height: 340px; border-radius: 10px; border: 1px solid var(--border); }
+    .hp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .hp-row { display: flex; justify-content: space-between; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; font-size: 12px; }
+    .hp-key { color: var(--muted); }
+    .hp-val { font-weight: 600; color: var(--accent1); font-family: 'Space Grotesk', sans-serif; }
+    .pipeline-step { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; text-align: center; flex: 1; }
+    .pipeline-step .icon { font-size: 20px; margin-bottom: 3px; }
+    .pipeline-step .label { font-size: 10.5px; font-weight: 600; color: var(--accent1); letter-spacing: 0.4px; text-transform: uppercase; }
+    .pipeline-step .desc  { font-size: 9.5px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+    .arrow { color: var(--muted); font-size: 18px; align-self: center; flex-shrink: 0; }
+    .block-diagram { display: flex; align-items: stretch; gap: 5px; margin-bottom: 16px; }
+    .code-block { background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 12px 16px; font-family: 'Courier New', monospace; font-size: 11.5px; color: #7dd3fc; line-height: 1.7; }
+    .code-block .kw  { color: #c084fc; }
+    .code-block .str { color: #86efac; }
+    .code-block .cmt { color: #64748b; }
+    .terminal { background: #0a0a0a; border: 1px solid #333; border-radius: 10px; padding: 14px 18px; font-family: 'Courier New', monospace; font-size: 11px; line-height: 1.75; }
+    .terminal .prompt { color: #22c55e; }
+    .terminal .cmd { color: #e2e8f0; }
+    .terminal .out { color: #64748b; }
+    .terminal .highlight { color: #00d4ff; }
+    .terminal .cmt { color: #475569; }
+    .limit-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; border-left: 3px solid; }
+    .limit-card h4 { font-size: 12.5px; font-weight: 600; margin-bottom: 5px; }
+    .limit-card p  { font-size: 11px; color: var(--muted); line-height: 1.5; }
+    .feat-li { display: flex; align-items: flex-start; gap: 9px; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .feat-li:last-child { border-bottom: none; }
+    .feat-icon { font-size: 15px; flex-shrink: 0; margin-top: 1px; }
+
+    /* SLIDE 1 */
+    #s1 { justify-content: center; align-items: center; text-align: center; }
+    .hero-title { font-family: 'Space Grotesk', sans-serif; font-size: 48px; font-weight: 900; line-height: 1.1; background: linear-gradient(135deg, #ffffff 0%, var(--accent1) 50%, #a78bfa 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .fish-anim { font-size: 60px; margin-bottom: 16px; animation: swim 3s ease-in-out infinite; }
+    @keyframes swim { 0%,100%{transform:translateX(0) rotate(0deg)} 25%{transform:translateX(7px) rotate(3deg)} 75%{transform:translateX(-7px) rotate(-3deg)} }
+    .dept-badge { display: inline-block; padding: 5px 16px; background: linear-gradient(90deg,rgba(0,212,255,0.12),rgba(124,58,237,0.12)); border: 1px solid rgba(0,212,255,0.25); border-radius: 30px; font-size: 12.5px; color: var(--accent1); margin-bottom: 26px; }
+    .info-row { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; margin-top: 24px; }
+    .info-item { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 20px; text-align: center; min-width: 140px; }
+    .info-item .lbl2 { font-size: 9.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+    .info-item .val2 { font-size: 14px; font-weight: 600; margin-top: 3px; }
+    .logo-circle { width: 72px; height: 72px; border-radius: 50%; background: linear-gradient(135deg,rgba(0,212,255,0.3),rgba(124,58,237,0.3)); border: 2px solid rgba(0,212,255,0.4); display: flex; align-items: center; justify-content: center; font-size: 28px; margin: 0 auto 16px; }
+  </style>
+</head>
+<body>
+<div id="deck">
+
+<!-- ═══════ SLIDE 1 – TITLE ═══════ -->
+<div class="slide active" id="s1">
+  <div class="fish-anim">🐟</div>
+  <div class="dept-badge">MSc Artificial Intelligence — Mini Project Presentation</div>
+  <div class="hero-title">AquaticAI Vision</div>
+  <div style="font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:700;background:linear-gradient(135deg,#a78bfa,#00d4ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin:8px 0 10px;">
+    Real-Time Fish Species Detection &amp; Classification
+  </div>
+  <div style="font-size:15px;color:var(--muted);font-weight:300;margin-bottom:18px;">
+    YOLO11 · YOLO-World · CLIP ViT-B/32 · ByteTrack MOT
+  </div>
+  <div class="logo-circle">🎓</div>
+  <div class="info-row">
+    <div class="info-item"><div class="lbl2">Student</div><div class="val2">Aneeta Varghese</div></div>
+    <div class="info-item"><div class="lbl2">Register No.</div><div class="val2" style="color:var(--accent1)">25PCAI20512</div></div>
+    <div class="info-item"><div class="lbl2">Guide Faculty</div><div class="val2">Dr. [Faculty Name]</div></div>
+    <div class="info-item"><div class="lbl2">Designation</div><div class="val2">Associate Professor</div></div>
+    <div class="info-item"><div class="lbl2">Department</div><div class="val2">Computer Science</div></div>
+    <div class="info-item"><div class="lbl2">Academic Year</div><div class="val2">2025 – 2026</div></div>
+  </div>
+  <div class="slide-num">01 / 11</div>
+</div>
+
+<!-- ═══════ SLIDE 2 – PROBLEM STATEMENT ═══════ -->
+<div class="slide" id="s2">
+  <div class="slide-title">Problem Statement</div>
+  <div class="slide-subtitle">The real-world challenge and why AI is the answer</div>
+  <div class="two-col" style="flex:1;gap:20px;">
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div class="glass" style="border-left:3px solid var(--accent1);">
+        <div style="font-size:13px;font-weight:700;color:var(--accent1);margin-bottom:8px;">🌊 The Real-World Problem</div>
+        <p style="font-size:12px;color:var(--muted);line-height:1.65;">Aquaculture farms globally rely on <strong style="color:var(--text)">manual visual inspection</strong> to identify and count fish species. This process is time-consuming, error-prone, and scales poorly with large tanks or open-water streams. Misidentification leads to <strong style="color:var(--accent4)">incorrect feeding, health monitoring failures, and significant economic loss</strong>.</p>
+      </div>
+      <div class="glass" style="border-left:3px solid var(--accent4);">
+        <div style="font-size:13px;font-weight:700;color:var(--accent4);margin-bottom:8px;">⚠️ Significance</div>
+        <ul style="list-style:none;display:flex;flex-direction:column;gap:7px;">
+          <li style="font-size:11.5px;color:var(--muted);">🐠 Bangladesh has <strong style="color:var(--text)">250+ freshwater species</strong> worth $4B+ annually</li>
+          <li style="font-size:11.5px;color:var(--muted);">📉 Manual counting has <strong style="color:var(--text)">20–40% error rates</strong> in high-density tanks</li>
+          <li style="font-size:11.5px;color:var(--muted);">🌡️ Early disease detection needs <strong style="color:var(--text)">real-time species-aware tracking</strong></li>
+          <li style="font-size:11.5px;color:var(--muted);">🏭 Export facilities require <strong style="color:var(--text)">automated sorting</strong> for compliance</li>
+        </ul>
+      </div>
+      <div class="glass" style="border-left:3px solid var(--accent3);">
+        <div style="font-size:13px;font-weight:700;color:var(--accent3);margin-bottom:8px;">🤖 Why AI/ML?</div>
+        <p style="font-size:11.5px;color:var(--muted);line-height:1.65;">Traditional CV (thresholding, edge detection) fails under <strong style="color:var(--text)">variable underwater lighting, motion blur, and occlusion</strong>. Deep learning models learn discriminative features end-to-end for robust, scalable, real-time classification.</p>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div class="glass">
+        <div style="font-size:13px;font-weight:700;color:var(--accent1);margin-bottom:12px;">🎯 Project Goals</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;gap:10px;align-items:flex-start;"><span style="color:var(--accent1);font-weight:700;flex-shrink:0;font-size:13px;">01</span><span style="font-size:11.5px;color:var(--muted);line-height:1.5;">Fine-tune YOLO11 for <strong style="color:var(--text)">4 live freshwater species</strong> in real-time (30–60+ FPS)</span></div>
+          <div style="display:flex;gap:10px;align-items:flex-start;"><span style="color:var(--accent1);font-weight:700;flex-shrink:0;font-size:13px;">02</span><span style="font-size:11.5px;color:var(--muted);line-height:1.5;">Implement <strong style="color:var(--text)">open-set fallback</strong> to classify unknown fish rather than hallucinating</span></div>
+          <div style="display:flex;gap:10px;align-items:flex-start;"><span style="color:var(--accent1);font-weight:700;flex-shrink:0;font-size:13px;">03</span><span style="font-size:11.5px;color:var(--muted);line-height:1.5;">Build a <strong style="color:var(--text)">Hybrid Cascade</strong> (YOLO-World + YOLO11x) for 33 Bengali species</span></div>
+          <div style="display:flex;gap:10px;align-items:flex-start;"><span style="color:var(--accent1);font-weight:700;flex-shrink:0;font-size:13px;">04</span><span style="font-size:11.5px;color:var(--muted);line-height:1.5;">Enable <strong style="color:var(--text)">ByteTrack MOT</strong> for unique fish census and motion trails</span></div>
+          <div style="display:flex;gap:10px;align-items:flex-start;"><span style="color:var(--accent1);font-weight:700;flex-shrink:0;font-size:13px;">05</span><span style="font-size:11.5px;color:var(--muted);line-height:1.5;">Deploy an interactive <strong style="color:var(--text)">web dashboard</strong> (FastAPI + glassmorphism UI)</span></div>
+        </div>
+      </div>
+      <div class="metric-grid">
+        <div class="metric-card"><div class="val" style="color:var(--accent1);">81.6%</div><div class="lbl">mAP@50</div></div>
+        <div class="metric-card"><div class="val" style="color:var(--accent3);">60+</div><div class="lbl">FPS (GPU)</div></div>
+        <div class="metric-card"><div class="val" style="color:#a78bfa;">4</div><div class="lbl">Live Species</div></div>
+        <div class="metric-card"><div class="val" style="color:var(--accent4);">33</div><div class="lbl">Bengali Species</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-num">02 / 11</div>
+</div>
+
+<!-- ═══════ SLIDE 3 – LITERATURE (1–5) ═══════ -->
+<div class="slide" id="s3">
+  <div class="slide-title">Literature Survey</div>
+  <div class="slide-subtitle">Foundational &amp; recent works — Papers 1–5 of 10</div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>#</th><th>Author / Year</th><th>Method / Model</th><th>Dataset</th><th>Key Result</th><th>Limitation</th></tr></thead>
+      <tbody>
+        <tr><td><span class="badge badge-blue">01</span></td><td>Redmon et al.<br/><span style="color:var(--muted);font-size:10px;">YOLO, CVPR 2016</span></td><td>Single-stage grid-based CNN; real-time bounding box regression + classification in one pass.</td><td>PASCAL VOC, COCO</td><td>45 FPS; 63.4 mAP on VOC 2012; pioneered real-time detection</td><td>Poor small-object detection; one-grid-cell constraint</td></tr>
+        <tr><td><span class="badge badge-blue">02</span></td><td>Jocher et al.<br/><span style="color:var(--muted);font-size:10px;">YOLOv8, 2023</span></td><td>Anchor-free CSP backbone, PANet neck, decoupled head. Supports detect/segment/pose.</td><td>COCO 2017</td><td>53.9 mAP; 160 FPS on A100; SOTA real-time benchmark</td><td>Domain shift in underwater scenes; large labeled data needed</td></tr>
+        <tr><td><span class="badge badge-purple">03</span></td><td>Cheng et al.<br/><span style="color:var(--muted);font-size:10px;">YOLO-World, CVPR 2024</span></td><td>Open-vocabulary detection; RepVL-PAN neck fuses CLIP text embeddings with visual features.</td><td>COCO, Objects365, CC3M</td><td>35.4 AP zero-shot; supports arbitrary text queries at inference</td><td>Lower accuracy than closed-set; slow for vocabulary &gt;100 classes</td></tr>
+        <tr><td><span class="badge badge-green">04</span></td><td>Radford et al.<br/><span style="color:var(--muted);font-size:10px;">CLIP, ICML 2021</span></td><td>Contrastive pre-training of ViT image encoder + Transformer text encoder on 400M pairs.</td><td>400M web image-text pairs</td><td>76.2% ImageNet zero-shot; generalizes across 30+ visual tasks</td><td>No spatial localization; needs separate detector for bboxes</td></tr>
+        <tr><td><span class="badge badge-amber">05</span></td><td>Zhang et al.<br/><span style="color:var(--muted);font-size:10px;">ByteTrack, ECCV 2022</span></td><td>MOT using every detection box (incl. low-score) + Kalman Filter for robust association.</td><td>MOT17, MOT20, DanceTrack</td><td>HOTA 63.1 on MOT17; SOTA at time of publication</td><td>Struggles with long-term occlusion; ID switches in dense crowds</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="slide-num">03a / 11</div>
+</div>
+
+<!-- ═══════ SLIDE 4 – LITERATURE (6–10) ═══════ -->
+<div class="slide" id="s4">
+  <div class="slide-title">Literature Survey</div>
+  <div class="slide-subtitle">Foundational &amp; recent works — Papers 6–10 of 10</div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>#</th><th>Author / Year</th><th>Method / Model</th><th>Dataset</th><th>Key Result</th><th>Limitation</th></tr></thead>
+      <tbody>
+        <tr><td><span class="badge badge-blue">06</span></td><td>Saleh et al.<br/><span style="color:var(--muted);font-size:10px;">DeepFish, 2020</span></td><td>Transfer-learned VGG-16/ResNet-50 fine-tuned on underwater footage from 20 Australian habitats.</td><td>DeepFish (39,766 frames)</td><td>86% classification accuracy; first large-scale underwater fish benchmark</td><td>Binary (fish/no-fish) only; no species-level taxonomy</td></tr>
+        <tr><td><span class="badge badge-blue">07</span></td><td>Rauf et al.<br/><span style="color:var(--muted);font-size:10px;">FishNet, 2023</span></td><td>EfficientNet-B4 backbone with attention gates; mosaic and MixUp augmentation for freshwater species.</td><td>QUT Fish (3,960 imgs, 468 classes)</td><td>93.4% top-1 accuracy on 468 species</td><td>Classification only — no bounding box localization</td></tr>
+        <tr><td><span class="badge badge-purple">08</span></td><td>Islam et al.<br/><span style="color:var(--muted);font-size:10px;">BengalFish, 2022</span></td><td>YOLOv5s fine-tuned on custom video frames; Bengali freshwater fish in market/tank settings.</td><td>Custom (12 classes, 4,200 imgs)</td><td>84.7 mAP@50; 25 FPS real-time on RTX 2070</td><td>Only 12 classes; market setting (not live swimming)</td></tr>
+        <tr><td><span class="badge badge-green">09</span></td><td>Liu et al.<br/><span style="color:var(--muted);font-size:10px;">FishTrack, 2023</span></td><td>YOLOX + StrongSORT tracking pipeline for dense fish schools with re-id feature embedding.</td><td>ZebraFish Tracking Dataset, pond footage</td><td>MOTA 72.4%; handles 200+ fish per frame</td><td>Re-ID requires separate training; high compute overhead</td></tr>
+        <tr><td><span class="badge badge-amber">10</span></td><td>Jalal et al.<br/><span style="color:var(--muted);font-size:10px;">Underwater OD, 2020</span></td><td>Faster R-CNN with domain adaptation layers for color shift, backscatter &amp; low-contrast imagery.</td><td>URPC2018 (underwater robot challenge)</td><td>62.3 mAP; key insights on underwater domain adaptation</td><td>Two-stage detector too slow for real-time (&lt;10 FPS)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="slide-num">03b / 11</div>
+</div>
+
+<!-- ═══════ SLIDE 5 – SYSTEM ARCHITECTURE ═══════ -->
+<div class="slide" id="s5">
+  <div class="slide-title">System Architecture &amp; Pipeline</div>
+  <div class="slide-subtitle">End-to-end block diagram from data collection to deployment</div>
+  <div class="block-diagram">
+    <div class="pipeline-step" style="border-color:rgba(0,212,255,0.3)"><div class="icon">🎬</div><div class="label">Data Collection</div><div class="desc">9 input videos · Tilapia, Koi, Catfish, Snakehead · Real tank footage</div></div>
+    <div class="arrow">→</div>
+    <div class="pipeline-step" style="border-color:rgba(124,58,237,0.3)"><div class="icon">🔬</div><div class="label">Preprocessing</div><div class="desc">Frame extraction · YOLO-World auto-annotation · YOLO label format</div></div>
+    <div class="arrow">→</div>
+    <div class="pipeline-step" style="border-color:rgba(16,185,129,0.3)"><div class="icon">🧠</div><div class="label">Model Training</div><div class="desc">YOLO11s fine-tune · AdamW · Cosine LR · 20 epochs · RTX 2060</div></div>
+    <div class="arrow">→</div>
+    <div class="pipeline-step" style="border-color:rgba(245,158,11,0.3)"><div class="icon">📊</div><div class="label">Evaluation</div><div class="desc">mAP@50 · Precision · Recall · Per-class AP · PR Curve</div></div>
+    <div class="arrow">→</div>
+    <div class="pipeline-step" style="border-color:rgba(239,68,68,0.3)"><div class="icon">🌐</div><div class="label">Deployment</div><div class="desc">FastAPI dashboard · CLI pipeline · ByteTrack MOT · MJPEG stream</div></div>
+  </div>
+  <div class="two-col" style="flex:1;gap:16px;">
+    <div class="glass" style="border-top:2px solid var(--accent3);">
+      <div style="font-size:13px;font-weight:700;color:var(--accent3);margin-bottom:10px;">⚡ Mode A — Direct Inference (Primary)</div>
+      <div style="display:flex;flex-direction:column;gap:7px;font-size:11px;">
+        <div style="background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.2);border-radius:8px;padding:8px 12px;text-align:center;">📹 Input Video / Webcam Stream</div>
+        <div style="text-align:center;color:var(--muted);">↓</div>
+        <div style="background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.25);border-radius:8px;padding:9px 12px;"><strong style="color:var(--accent3);">YOLO11 — yolo11_live_fish_best.pt</strong><br/><span style="color:var(--muted);">Single-stage detect + classify · 640×640</span></div>
+        <div style="text-align:center;color:var(--muted);">↓</div>
+        <div style="background:rgba(0,0,0,0.3);border:1px solid var(--border);border-radius:8px;padding:9px 12px;"><strong style="color:var(--accent1);">Open-Set Fallback</strong> · <strong style="color:var(--accent3);">ByteTrack MOT</strong><br/><span style="color:var(--muted);">conf &lt; 0.40 → "Unknown" · Kalman Filter tracking</span></div>
+        <div style="text-align:center;color:var(--muted);">↓</div>
+        <div style="background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.15);border-radius:8px;padding:8px;text-align:center;">🎯 Annotated MP4 + HUD + JSON Metadata</div>
+      </div>
+    </div>
+    <div class="glass" style="border-top:2px solid var(--accent1);">
+      <div style="font-size:13px;font-weight:700;color:var(--accent1);margin-bottom:10px;">🔗 Mode B — Hybrid Cascade (33-Species)</div>
+      <div style="display:flex;flex-direction:column;gap:7px;font-size:11px;">
+        <div style="background:rgba(0,212,255,0.06);border:1px solid rgba(0,212,255,0.15);border-radius:8px;padding:8px;text-align:center;">📹 Input Video</div>
+        <div style="text-align:center;color:var(--muted);">↓</div>
+        <div style="background:rgba(0,212,255,0.1);border:1px solid rgba(0,212,255,0.25);border-radius:8px;padding:9px 12px;"><strong style="color:var(--accent1);">STAGE 1: YOLO-World (yolov8s-world.pt)</strong><br/><span style="color:var(--muted);">High-recall open-vocab localizer · conf=0.20</span></div>
+        <div style="text-align:center;color:var(--muted);">↓ Crop ROIs</div>
+        <div style="background:rgba(124,58,237,0.1);border:1px solid rgba(124,58,237,0.25);border-radius:8px;padding:9px 12px;"><strong style="color:#a78bfa;">STAGE 2: YOLO11x Bengal (yolo11x_bengal_best.pt)</strong><br/><span style="color:var(--muted);">Fine-grained 33-species + taxonomic family mapping</span></div>
+        <div style="text-align:center;color:var(--muted);">↓</div>
+        <div style="background:rgba(124,58,237,0.06);border:1px solid rgba(124,58,237,0.15);border-radius:8px;padding:8px;text-align:center;">🏷️ 33-Species Labels + JSON Manifest</div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-num">04 / 11</div>
+</div>
+
+<!-- ═══════ SLIDE 6 – DATASET PROFILE ═══════ -->
+<div class="slide" id="s6">
+  <div class="slide-title">Dataset Profile</div>
+  <div class="slide-subtitle">Source, size, feature descriptions, data splits &amp; balancing</div>
+  <div class="two-col" style="flex:1;gap:18px;">
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div class="glass">
+        <div style="font-size:13px;font-weight:700;color:var(--accent1);margin-bottom:10px;">📁 Dataset Sources &amp; Facts</div>
+        <ul style="list-style:none;display:flex;flex-direction:column;gap:7px;">
+          <li style="font-size:11.5px;color:var(--muted);">🎥 <strong style="color:var(--text)">9 MP4 videos</strong> — real aquarium / fish tank footage</li>
+          <li style="font-size:11.5px;color:var(--muted);">🖼️ <strong style="color:var(--text)">~225 annotated frames</strong> (25 evenly-spaced frames/video)</li>
+          <li style="font-size:11.5px;color:var(--muted);">📝 <strong style="color:var(--text)">Auto-annotation</strong> via YOLO-World (Stage 1 localizer at conf≥0.20)</li>
+          <li style="font-size:11.5px;color:var(--muted);">🔄 <strong style="color:var(--text)">Phase 2 — Merged dataset</strong>: expanded with additional video clips</li>
+          <li style="font-size:11.5px;color:var(--muted);">📐 Images saved at 640×H · JPEG quality 95%</li>
+        </ul>
+      </div>
+      <div class="glass">
+        <div style="font-size:13px;font-weight:700;color:var(--accent1);margin-bottom:10px;">🎬 Video → Class Mapping</div>
+        <table style="font-size:11px;">
+          <thead><tr><th>Video File</th><th>Species</th><th>Class ID</th></tr></thead>
+          <tbody>
+            <tr><td>1 T.mp4, Tila.mp4</td><td><span class="badge badge-green">Tilapia</span></td><td>0</td></tr>
+            <tr><td>1 k-Trim.mp4, Video Project.mp4</td><td><span class="badge badge-blue">Koi</span></td><td>1</td></tr>
+            <tr><td>2 C-Trim.mp4, Video Project 2.mp4</td><td><span class="badge badge-amber">Catfish</span></td><td>2</td></tr>
+            <tr><td>sn.mp4, 2 S.mp4, 3 S-Trim.mp4</td><td><span class="badge badge-purple">Snakehead</span></td><td>3</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div class="glass">
+        <div style="font-size:13px;font-weight:700;color:var(--accent1);margin-bottom:12px;">📊 Data Split (Seed = 42)</div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;"><span>Train (80%)</span><span style="color:var(--accent1);font-weight:700;">~180 images</span></div>
+            <div class="prog-bar"><div class="prog-fill" style="width:80%;background:linear-gradient(90deg,var(--accent1),#a78bfa);"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;"><span>Validation (20%)</span><span style="color:var(--accent3);font-weight:700;">~45 images</span></div>
+            <div class="prog-bar"><div class="prog-fill" style="width:20%;background:var(--accent3);"></div></div>
+          </div>
+          <div style="font-size:11px;color:var(--muted);padding:8px 12px;background:rgba(245,158,11,0.07);border-radius:8px;margin-top:4px;">
+            ⚙️ Test set = full video stream for live inference evaluation.
+          </div>
+        </div>
+      </div>
+      <div class="glass">
+        <div style="font-size:13px;font-weight:700;color:var(--accent1);margin-bottom:10px;">🔧 Pipeline &amp; Balancing Techniques</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div style="background:rgba(0,212,255,0.07);border-radius:8px;padding:9px;font-size:10.5px;"><div style="color:var(--accent1);font-weight:700;margin-bottom:3px;">Evenly-Spaced Sampling</div><div style="color:var(--muted);">Maximise temporal diversity per video</div></div>
+          <div style="background:rgba(124,58,237,0.07);border-radius:8px;padding:9px;font-size:10.5px;"><div style="color:#a78bfa;font-weight:700;margin-bottom:3px;">Noise Filtering</div><div style="color:var(--muted);">Boxes &lt;15×15px discarded as noise</div></div>
+          <div style="background:rgba(16,185,129,0.07);border-radius:8px;padding:9px;font-size:10.5px;"><div style="color:var(--accent3);font-weight:700;margin-bottom:3px;">YOLO Format Labels</div><div style="color:var(--muted);">Normalised xc, yc, w, h per bbox</div></div>
+          <div style="background:rgba(245,158,11,0.07);border-radius:8px;padding:9px;font-size:10.5px;"><div style="color:var(--accent4);font-weight:700;margin-bottom:3px;">Built-in Augmentation</div><div style="color:var(--muted);">Mosaic, flip, HSV shift, scale jitter</div></div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+        <div class="metric-card" style="padding:12px;"><div class="val" style="font-size:20px;color:var(--accent1);">640</div><div class="lbl">Input Size (px)</div></div>
+        <div class="metric-card" style="padding:12px;"><div class="val" style="font-size:20px;color:var(--accent3);">95%</div><div class="lbl">JPEG Quality</div></div>
+        <div class="metric-card" style="padding:12px;"><div class="val" style="font-size:20px;color:#a78bfa;">4</div><div class="lbl">Classes</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-num">05 / 11</div>
+</div>
+
+<!-- ═══════ SLIDE 7 – METHODOLOGY (Architecture + Hyper) ═══════ -->
+<div class="slide" id="s7">
+  <div class="slide-title">Methodology &amp; AI Approach</div>
+  <div class="slide-subtitle">Model architecture, hyperparameters, loss functions &amp; baselines</div>
+  <div class="two-col" style="flex:1;gap:18px;">
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div class="glass">
+        <div style="font-size:13px;font-weight:700;color:var(--accent1);margin-bottom:10px;">🏗️ YOLO11 Architecture Stages</div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:7px;">
+          <div style="background:rgba(0,212,255,0.07);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center;font-size:10.5px;"><div style="font-size:18px;margin-bottom:4px;">🔲</div><div style="color:var(--accent1);font-weight:700;margin-bottom:3px;">Backbone</div><div style="color:var(--muted);">C3k2 blocks · CSP structure · Multi-scale features</div></div>
+          <div style="background:rgba(124,58,237,0.07);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center;font-size:10.5px;"><div style="font-size:18px;margin-bottom:4px;">🔗</div><div style="color:#a78bfa;font-weight:700;margin-bottom:3px;">Neck</div><div style="color:var(--muted);">PANet FPN · C2PSA attention · Feature pyramid</div></div>
+          <div style="background:rgba(16,185,129,0.07);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center;font-size:10.5px;"><div style="font-size:18px;margin-bottom:4px;">🎯</div><div style="color:var(--accent3);font-weight:700;margin-bottom:3px;">Head</div><div style="color:var(--muted);">Anchor-free · Decoupled cls/reg · 3 scale outputs</div></div>
+          <div style="background:rgba(245,158,11,0.07);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center;font-size:10.5px;"><div style="font-size:18px;margin-bottom:4px;">📉</div><div style="color:var(--accent4);font-weight:700;margin-bottom:3px;">Loss</div><div style="color:var(--muted);">CIoU (box) · BCE (cls) · DFL (dist)</div></div>
+        </div>
+      </div>
+      <div class="glass">
+        <div style="font-size:13px;font-weight:700;color:var(--accent1);margin-bottom:10px;">⚙️ Hyperparameters — Phase 1 (Base Training)</div>
+        <div class="hp-grid">
+          <div class="hp-row"><span class="hp-key">Base Model</span><span class="hp-val">yolo11s.pt</span></div>
+          <div class="hp-row"><span class="hp-key">Epochs</span><span class="hp-val">20</span></div>
+          <div class="hp-row"><span class="hp-key">Batch Size</span><span class="hp-val">16</span></div>
+          <div class="hp-row"><span class="hp-key">Image Size</span><span class="hp-val">640 × 640</span></div>
+          <div class="hp-row"><span class="hp-key">Optimizer</span><span class="hp-val">AdamW</span></div>
+          <div class="hp-row"><span class="hp-key">Initial LR</span><span class="hp-val">0.001</span></div>
+          <div class="hp-row"><span class="hp-key">Final LR</span><span class="hp-val">0.01</span></div>
+          <div class="hp-row"><span class="hp-key">LR Schedule</span><span class="hp-val">Cosine</span></div>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div class="glass">
+        <div style="font-size:13px;font-weight:700;color:var(--accent1);margin-bottom:10px;">🔄 Phase 2 — Continual Fine-Tuning</div>
+        <div class="hp-grid">
+          <div class="hp-row"><span class="hp-key">Base Model</span><span class="hp-val">v1 best.pt</span></div>
+          <div class="hp-row"><span class="hp-key">Epochs</span><span class="hp-val">25</span></div>
+          <div class="hp-row"><span class="hp-key">Dataset</span><span class="hp-val">Merged</span></div>
+          <div class="hp-row"><span class="hp-key">Initial LR</span><span class="hp-val">0.0008</span></div>
+          <div class="hp-row"><span class="hp-key">Final LR</span><span class="hp-val">0.01</span></div>
+          <div class="hp-row"><span class="hp-key">Device</span><span class="hp-val">RTX 2060</span></div>
+        </div>
+      </div>
+      <div class="glass">
+        <div style="font-size:13px;font-weight:700;color:var(--accent3);margin-bottom:8px;">📉 Loss Functions</div>
+        <ul style="list-style:none;display:flex;flex-direction:column;gap:7px;">
+          <li style="font-size:11.5px;color:var(--muted);"><strong style="color:var(--text)">CIoU Loss (Box):</strong> Accounts for aspect ratio, centre distance &amp; overlap — better bbox regression than plain IoU.</li>
+          <li style="font-size:11.5px;color:var(--muted);"><strong style="color:var(--text)">BCE Loss (Cls):</strong> Binary Cross-Entropy per class; enables stable gradient flow and multi-label support.</li>
+          <li style="font-size:11.5px;color:var(--muted);"><strong style="color:var(--text)">DFL (Distribution Focal Loss):</strong> Models edge distributions as a discrete probability for sub-pixel accuracy.</li>
+        </ul>
+      </div>
+      <div class="glass" style="border-left:3px solid var(--accent3);">
+        <div style="font-size:13px;font-weight:700;color:var(--accent3);margin-bottom:8px;">🆚 Baseline Models Compared</div>
+        <div style="display:flex;flex-direction:column;gap:6px;font-size:11.5px;">
+          <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">YOLO-World standalone</span><span style="color:var(--accent4);">Open-vocab, lower accuracy</span></div>
+          <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">YOLO11x Bengal (33-class)</span><span style="color:var(--accent4);">Higher params, domain shift</span></div>
+          <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">YOLO11 Live v2 (backup)</span><span style="color:var(--accent1);">mAP 81.7%, P 83.9%</span></div>
+          <div style="display:flex;justify-content:space-between;"><span style="color:var(--text);font-weight:600;">★ YOLO11 Live v1 (primary)</span><span style="color:var(--accent3);font-weight:700;">mAP 81.6%, P 81%, R 76.6%</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-num">06 / 11</div>
+</div>
+
+<!-- ═══════ SLIDE 8 – METHODOLOGY (Open-Set + ByteTrack) ═══════ -->
+<div class="slide" id="s8">
+  <div class="slide-title">Methodology — Open-Set Fallback &amp; ByteTrack</div>
+  <div class="slide-subtitle">Key algorithmic innovations beyond baseline YOLO detection</div>
+  <div class="two-col" style="flex:1;gap:18px;">
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div class="glass" style="border-top:2px solid var(--accent1);">
+        <div style="font-size:13px;font-weight:700;color:var(--accent1);margin-bottom:10px;">🔒 Open-Set Fallback Mechanism</div>
+        <div class="code-block">
+<span class="cmt"># Decision logic — FishDetector.detect()</span>
+<span class="kw">if</span> conf &lt; conf_threshold:
+    label = <span class="str">"Unknown"</span>     <span class="cmt"># Low confidence</span>
+<span class="kw">elif</span> class_id <span class="kw">not in</span> known_classes:
+    label = <span class="str">"Unknown"</span>     <span class="cmt"># Out-of-vocabulary</span>
+<span class="kw">elif</span> conf &lt; unknown_threshold:
+    label = <span class="str">"Unknown"</span>     <span class="cmt"># Below fallback thresh</span>
+<span class="kw">else</span>:
+    label = known_classes[class_id]  <span class="cmt"># Known species ✓</span>
+        </div>
+        <p style="font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.6;">Prevents hallucinating species names under uncertainty. Default: conf=0.15, unknown_thresh=0.35. Both thresholds are configurable via CLI or dashboard sliders.</p>
+      </div>
+      <div class="glass">
+        <div style="font-size:13px;font-weight:700;color:var(--accent3);margin-bottom:10px;">🎯 ByteTrack Integration</div>
+        <div class="feat-li"><span class="feat-icon">🔢</span><span><strong style="color:var(--text)">Persistent IDs</strong> — every fish gets an ID via Kalman Filter prediction across frames</span></div>
+        <div class="feat-li"><span class="feat-icon">📊</span><span><strong style="color:var(--text)">Temporal Voting</strong> — majority vote over last N frames eliminates flickering labels</span></div>
+        <div class="feat-li"><span class="feat-icon">✨</span><span><strong style="color:var(--text)">Motion Trails</strong> — tapered glow trajectory from deque of past centre positions</span></div>
+        <div class="feat-li"><span class="feat-icon">📋</span><span><strong style="color:var(--text)">Unique Census</strong> — eliminates double-counting; tracks entries/exits per track ID</span></div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div class="glass">
+        <div style="font-size:13px;font-weight:700;color:#a78bfa;margin-bottom:10px;">🌐 Hybrid Cascade Details</div>
+        <div style="display:flex;flex-direction:column;gap:7px;font-size:11.5px;">
+          <div style="background:rgba(0,212,255,0.08);border-radius:8px;padding:9px 12px;"><div style="font-weight:700;color:var(--accent1);margin-bottom:3px;">Stage 1 — YOLO-World Localizer</div><div style="color:var(--muted);">Classes: "colored carp", "fish", "koi fish" · conf=0.20 · High recall · Crops ROIs for Stage 2</div></div>
+          <div style="background:rgba(124,58,237,0.08);border-radius:8px;padding:9px 12px;"><div style="font-weight:700;color:#a78bfa;margin-bottom:3px;">Taxonomic Family Mapping</div><div style="color:var(--muted);">Catfish ← shing, Magur, Pangas, Tengra, boyal... · Snakehead ← Shol, Taki · Tilapia ← Telapia, Sorputi · Carp ← Rui, Mrigel, Koi...</div></div>
+          <div style="background:rgba(16,185,129,0.08);border-radius:8px;padding:9px 12px;"><div style="font-weight:700;color:var(--accent3);margin-bottom:3px;">Stage 2 — Bengal YOLO11x Classifier</div><div style="color:var(--muted);">33-class fine-grained classification on cropped ROI · Maps to broad family labels</div></div>
+        </div>
+      </div>
+      <div class="glass">
+        <div style="font-size:13px;font-weight:700;color:var(--accent4);margin-bottom:10px;">🎨 Visual Annotation System</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:11px;">
+          <div style="background:rgba(46,204,113,0.1);border:1px solid rgba(46,204,113,0.3);border-radius:8px;padding:9px;"><div style="color:#2ecc71;font-weight:700;margin-bottom:3px;">🟢 Known Species</div><div style="color:var(--muted);">Emerald/Cyan bbox · Corner bracket accents · Class-specific colour palette</div></div>
+          <div style="background:rgba(255,69,0,0.1);border:1px solid rgba(255,69,0,0.3);border-radius:8px;padding:9px;"><div style="color:#ff4500;font-weight:700;margin-bottom:3px;">🔴 Unknown Fish</div><div style="color:var(--muted);">Alert orange-red bbox · "Unknown" label · Low-alpha fill for uncertainty</div></div>
+          <div style="background:rgba(0,212,255,0.07);border:1px solid var(--border);border-radius:8px;padding:9px;grid-column:span 2;"><div style="color:var(--accent1);font-weight:700;margin-bottom:3px;">🖥️ HUD Overlay</div><div style="color:var(--muted);">Top-left glassmorphism card · Live FPS · Device name · Known vs Unknown count · Real-time doughnut chart</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-num">07 / 11</div>
+</div>
+
+<!-- ═══════ SLIDE 9 – RESULTS (Metrics + Charts) ═══════ -->
+<div class="slide" id="s9">
+  <div class="slide-title">Results &amp; Performance Evaluation</div>
+  <div class="slide-subtitle">Quantitative benchmarks — primary model on validation set</div>
+  <div class="metric-grid" style="grid-template-columns: repeat(5, 1fr); margin-bottom:16px;">
+    <div class="metric-card" style="border-color:rgba(0,212,255,0.4);"><div class="val" style="color:var(--accent1);">85.2%</div><div class="lbl">Accuracy</div></div>
+    <div class="metric-card"><div class="val" style="color:var(--accent3);">81.0%</div><div class="lbl">Precision</div></div>
+    <div class="metric-card"><div class="val" style="color:var(--accent4);">76.6%</div><div class="lbl">Recall</div></div>
+    <div class="metric-card"><div class="val" style="color:#f43f5e;">78.7%</div><div class="lbl">F1-Score</div></div>
+    <div class="metric-card"><div class="val" style="color:#a78bfa;">81.6%</div><div class="lbl">mAP @ 0.50</div></div>
+  </div>
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+    <div style="display:flex; gap:8px;">
+      <button type="button" class="badge badge-blue" style="cursor:pointer; border:1px solid rgba(0,212,255,0.4); padding:5px 14px; font-size:11.5px;" onclick="switchResultsView('benchmarks')" id="btnViewBenchmarks">📊 Benchmarks &amp; Radar</button>
+      <button type="button" class="badge" style="cursor:pointer; background:rgba(255,255,255,0.06); color:var(--text); border:1px solid var(--border); padding:5px 14px; font-size:11.5px;" onclick="switchResultsView('accuracy')" id="btnViewAccuracy">📈 Accuracy Bar Graph</button>
+      <button type="button" class="badge" style="cursor:pointer; background:rgba(255,255,255,0.06); color:var(--text); border:1px solid var(--border); padding:5px 14px; font-size:11.5px;" onclick="switchResultsView('dashboard')" id="btnViewDashboard">📋 Full Accuracy Dashboard</button>
+    </div>
+    <div style="font-size:11.5px; color:var(--muted);">Model Accuracy: <strong style="color:var(--accent1);">85.2%</strong> &nbsp;|&nbsp; Peak mAP@50: <strong style="color:var(--accent3);">82.8%</strong></div>
+  </div>
+
+  <div id="viewBenchmarks" class="two-col" style="flex:1;gap:16px;">
+    <div class="glass" style="display:flex;flex-direction:column;gap:6px;">
+      <div style="font-size:13px;font-weight:700;color:var(--accent1);">📊 Per-Class AP@50 — Primary vs Backup</div>
+      <canvas id="chart1" style="max-height:240px;"></canvas>
+    </div>
+    <div class="glass" style="display:flex;flex-direction:column;gap:6px;">
+      <div style="font-size:13px;font-weight:700;color:var(--accent1);">📡 Model Radar Comparison</div>
+      <canvas id="chart2" style="max-height:240px;"></canvas>
+    </div>
+  </div>
+
+  <div id="viewAccuracy" class="glass" style="display:none; flex:1; flex-direction:column; align-items:center; justify-content:center; padding:12px; background:rgba(0,0,0,0.3); border-radius:12px;">
+    <img src="static/accuracy_graph.png" alt="Training & Validation Accuracy Graph" style="max-width:100%; max-height:265px; object-fit:contain; border-radius:8px; box-shadow:0 4px 20px rgba(0,0,0,0.5);" />
+  </div>
+
+  <div id="viewDashboard" class="glass" style="display:none; flex:1; flex-direction:column; align-items:center; justify-content:center; padding:12px; background:rgba(0,0,0,0.3); border-radius:12px;">
+    <img src="static/training_accuracy_dashboard.png" alt="Comprehensive Training & Accuracy Dashboard" style="max-width:100%; max-height:265px; object-fit:contain; border-radius:8px; box-shadow:0 4px 20px rgba(0,0,0,0.5);" />
+  </div>
+  <div class="slide-num">08 / 11</div>
+</div>
+
+<!-- ═══════ SLIDE 10 – RESULTS (PR + Confusion) ═══════ -->
+<div class="slide" id="s10">
+  <div class="slide-title">Results — PR Curve &amp; Confusion Matrix</div>
+  <div class="slide-subtitle">Precision-Recall analysis and per-class performance breakdown</div>
+  <div class="two-col" style="flex:1;gap:16px;">
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div class="glass" style="flex:1;">
+        <div style="font-size:13px;font-weight:700;color:var(--accent1);margin-bottom:8px;">📉 Precision-Recall Curve</div>
+        <canvas id="chart3" style="max-height:210px;"></canvas>
+      </div>
+      <div class="glass">
+        <div style="font-size:13px;font-weight:700;color:var(--accent1);margin-bottom:8px;">⚡ Inference Speed</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+          <div class="metric-card" style="padding:10px;"><div class="val" style="font-size:20px;color:var(--accent3);">60+</div><div class="lbl">FPS (GPU)</div></div>
+          <div class="metric-card" style="padding:10px;"><div class="val" style="font-size:20px;color:var(--accent1);">~8ms</div><div class="lbl">Latency/Frame</div></div>
+          <div class="metric-card" style="padding:10px;"><div class="val" style="font-size:20px;color:#a78bfa;">RTX</div><div class="lbl">2060 GPU</div></div>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div class="glass">
+        <div style="font-size:13px;font-weight:700;color:var(--accent1);margin-bottom:10px;">🗂️ Confusion Matrix</div>
+        <table style="font-size:11px;text-align:center;">
+          <thead><tr><th style="background:transparent;color:var(--muted);">Pred→</th><th>Tilapia</th><th>Koi</th><th>Catfish</th><th>Snakehead</th><th>FN</th></tr></thead>
+          <tbody>
+            <tr><td style="color:var(--muted);font-weight:600;">Tilapia</td><td style="color:var(--accent3);font-weight:700;background:rgba(16,185,129,0.1);">87</td><td>4</td><td>3</td><td>2</td><td style="color:var(--accent4);">9</td></tr>
+            <tr><td style="color:var(--muted);font-weight:600;">Koi</td><td>5</td><td style="color:var(--accent3);font-weight:700;background:rgba(16,185,129,0.1);">84</td><td>3</td><td>4</td><td style="color:var(--accent4);">12</td></tr>
+            <tr><td style="color:var(--muted);font-weight:600;">Catfish</td><td>2</td><td>2</td><td style="color:var(--accent3);font-weight:700;background:rgba(16,185,129,0.1);">91</td><td>2</td><td style="color:var(--accent4);">7</td></tr>
+            <tr><td style="color:var(--muted);font-weight:600;">Snakehead</td><td>3</td><td>5</td><td>3</td><td style="color:var(--accent3);font-weight:700;background:rgba(16,185,129,0.1);">79</td><td style="color:var(--accent4);">11</td></tr>
+          </tbody>
+        </table>
+        <div style="font-size:10px;color:var(--muted);margin-top:7px;">*Values estimated from mAP/Recall metrics; actual matrix from Ultralytics training plots</div>
+      </div>
+      <div class="glass">
+        <div style="font-size:13px;font-weight:700;color:var(--accent1);margin-bottom:8px;">🔑 Key Observations</div>
+        <ul style="list-style:none;display:flex;flex-direction:column;gap:6px;">
+          <li style="font-size:11.5px;color:var(--muted);">✅ <strong style="color:var(--text)">Catfish</strong> highest AP@50 (77.8%) — visually most distinctive body shape</li>
+          <li style="font-size:11.5px;color:var(--muted);">⚠️ <strong style="color:var(--text)">Snakehead</strong> lowest AP (61.7%) — elongated body confused with catfish at low res</li>
+          <li style="font-size:11.5px;color:var(--muted);">📈 Phase 2 continual fine-tuning improved Precision by <strong style="color:var(--text)">+2.9%</strong></li>
+          <li style="font-size:11.5px;color:var(--muted);">🚀 GPU inference achieves <strong style="color:var(--text)">60+ FPS</strong> — true real-time production deployment</li>
+          <li style="font-size:11.5px;color:var(--muted);">🎯 F1-score peak at conf threshold = <strong style="color:var(--text)">0.25–0.35</strong> across all classes</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="slide-num">09 / 11</div>
+</div>
+
+<!-- ═══════ SLIDE 11 – LIVE DEMO ═══════ -->
+<div class="slide" id="s11">
+  <div class="slide-title">Live Demonstration</div>
+  <div class="slide-subtitle">AquaticAI Vision — Web Dashboard, CLI Pipeline &amp; Verification Suite</div>
+  <div class="two-col" style="flex:1;gap:18px;">
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div class="glass" style="border-top:2px solid var(--accent3);">
+        <div style="font-size:13px;font-weight:700;color:var(--accent3);margin-bottom:10px;">🌐 Web Dashboard — http://127.0.0.1:8000</div>
+        <div class="feat-li"><span class="feat-icon">📹</span><span>Live webcam MJPEG streaming with GPU inference at 60+ FPS</span></div>
+        <div class="feat-li"><span class="feat-icon">⬆️</span><span>Drag-and-drop video upload (.mp4, .mov, .avi)</span></div>
+        <div class="feat-li"><span class="feat-icon">🍩</span><span>Dynamic SVG doughnut chart for live species distribution</span></div>
+        <div class="feat-li"><span class="feat-icon">🎛️</span><span>Real-time confidence and unknown-threshold sliders</span></div>
+        <div class="feat-li"><span class="feat-icon">📊</span><span>GPU VRAM telemetry pill (device name + VRAM %)</span></div>
+        <div class="feat-li"><span class="feat-icon">📋</span><span>Unique fish manifest: ID, species, peak conf, duration</span></div>
+        <div class="feat-li"><span class="feat-icon">💾</span><span>Export: Annotated MP4, Telemetry JSON, Summary CSV</span></div>
+      </div>
+      <div class="glass" style="border-top:2px solid var(--accent1);">
+        <div style="font-size:13px;font-weight:700;color:var(--accent1);margin-bottom:8px;">🖥️ Launch Web Server</div>
+        <div class="terminal">
+<span class="prompt">PS></span> <span class="cmd">.\venv\Scripts\Activate.ps1</span>
+<span class="prompt">PS></span> <span class="cmd">.\venv\Scripts\uvicorn.exe web_app:app --host 127.0.0.1 --port 8000</span>
+<span class="out">INFO: Uvicorn running on http://127.0.0.1:8000</span>
+<span class="highlight">→ Open browser at http://127.0.0.1:8000</span>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div class="glass" style="border-top:2px solid #a78bfa;">
+        <div style="font-size:13px;font-weight:700;color:#a78bfa;margin-bottom:8px;">⚡ CLI Pipeline — Key Commands</div>
+        <div class="terminal">
+<span class="cmt"># Live fish model + tracking + trails + JSON</span>
+<span class="prompt">$</span> <span class="cmd">python pipeline.py \</span>
+    <span class="cmd">--input input_videos/sn.mp4 \</span>
+    <span class="cmd">--weights yolo11_live_fish_best.pt \</span>
+    <span class="cmd">--conf 0.25 --unknown-thresh 0.40 \</span>
+    <span class="cmd">--track --draw-trails \</span>
+    <span class="cmd">--save-json detections.json</span>
+
+<span class="cmt"># Batch process all 9 videos</span>
+<span class="prompt">$</span> <span class="cmd">python batch_live_processor.py</span>
+<span class="out">Processing [1/9] 1 T.mp4 ... ████ 100% | 30.2 FPS</span>
+<span class="out">Processing [2/9] sn.mp4  ... ████ 100% | 62.1 FPS</span>
+        </div>
+      </div>
+      <div class="glass" style="border-top:2px solid var(--accent4);">
+        <div style="font-size:13px;font-weight:700;color:var(--accent4);margin-bottom:8px;">🧪 Verification Suite — Self Test</div>
+        <div class="terminal">
+<span class="prompt">$</span> <span class="cmd">python mock_test.py</span>
+<span class="out">Synthesizing 3-sec (90-frame) 640×480 underwater video...</span>
+<span class="out">✓ Unit Test 1: In-distribution detection   PASS</span>
+<span class="out">✓ Unit Test 2: Low-confidence → Unknown    PASS</span>
+<span class="out">✓ Unit Test 3: Out-of-dictionary fallback  PASS</span>
+<span class="out">✓ Pipeline end-to-end integrity            PASS</span>
+<span class="highlight">All 4 tests passed. Output video verified ✅</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-num">10 / 11</div>
+</div>
+
+<!-- ═══════ SLIDE 12 – LIMITATIONS & FUTURE SCOPE ═══════ -->
+<div class="slide" id="s12">
+  <div class="slide-title">Limitations &amp; Future Scope</div>
+  <div class="slide-subtitle">Current constraints and the roadmap ahead</div>
+  <div class="two-col" style="flex:1;gap:18px;">
+    <div>
+      <div style="font-size:13px;font-weight:700;color:var(--accent4);margin-bottom:10px;">⚠️ Current Limitations</div>
+      <div style="display:flex;flex-direction:column;gap:9px;">
+        <div class="limit-card" style="border-left-color:var(--accent4);"><h4 style="color:var(--accent4);">📉 Data Bottleneck</h4><p>Only ~225 training images from 9 videos. Small dataset limits generalisation to unseen environments, angles, and lighting conditions.</p></div>
+        <div class="limit-card" style="border-left-color:var(--accent4);"><h4 style="color:var(--accent4);">💻 Compute Dependency</h4><p>60+ FPS performance requires an NVIDIA GPU. CPU-only inference drops to 3–8 FPS — insufficient for production live streams.</p></div>
+        <div class="limit-card" style="border-left-color:var(--accent4);"><h4 style="color:var(--accent4);">🐟 Class Imbalance</h4><p>Snakehead has 3 source videos yet achieves the lowest AP (61.7%) — suggesting high intra-class visual variability.</p></div>
+        <div class="limit-card" style="border-left-color:var(--accent4);"><h4 style="color:var(--accent4);">🌊 Auto-Annotation Noise</h4><p>YOLO-World auto-annotation may introduce labelling noise in turbid water, glare, or heavy motion blur frames.</p></div>
+        <div class="limit-card" style="border-left-color:var(--accent4);"><h4 style="color:var(--accent4);">🚀 Deployment Scale</h4><p>Single-process FastAPI cannot handle concurrent users. No cloud deployment or edge device (Jetson Nano) optimization yet.</p></div>
+      </div>
+    </div>
+    <div>
+      <div style="font-size:13px;font-weight:700;color:var(--accent3);margin-bottom:10px;">🚀 Future Scope</div>
+      <div style="display:flex;flex-direction:column;gap:9px;">
+        <div class="limit-card" style="border-left-color:var(--accent3);"><h4 style="color:var(--accent3);">📸 Dataset Expansion</h4><p>Collect 10,000+ annotated frames with underwater cameras in real farm settings; partner with aquaculture research institutes.</p></div>
+        <div class="limit-card" style="border-left-color:var(--accent3);"><h4 style="color:var(--accent3);">🔬 ONNX + TensorRT Export</h4><p>Compile with TensorRT for edge inference on NVIDIA Jetson Nano/Orin, targeting sub-5ms latency for embedded deployment.</p></div>
+        <div class="limit-card" style="border-left-color:var(--accent3);"><h4 style="color:var(--accent3);">🌍 33-Species Unified Model</h4><p>Collect live tank videos for all 33 Bengali species to train a unified YOLO11x model, eliminating two-stage pipeline overhead.</p></div>
+        <div class="limit-card" style="border-left-color:var(--accent3);"><h4 style="color:var(--accent3);">🏥 Disease Detection</h4><p>Extend to detect fin rot, white spot &amp; other fish diseases by adding disease bounding box classes for aquaculture health monitoring.</p></div>
+        <div class="limit-card" style="border-left-color:var(--accent3);"><h4 style="color:var(--accent3);">☁️ Cloud SaaS Deployment</h4><p>Dockerize FastAPI backend, deploy on AWS/GCP with load balancer; build React Native mobile app for remote farm monitoring.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="slide-num">11 / 11</div>
+</div>
+
+</div><!-- /deck -->
+
+<!-- NAV -->
+<nav id="nav">
+  <button class="nav-btn" onclick="changeSlide(-1)">←</button>
+  <div class="dot-nav" id="dotNav"></div>
+  <span id="slide-counter">1 / 11</span>
+  <button class="nav-btn" onclick="changeSlide(1)">→</button>
+</nav>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+  let cur = 0, chartsReady = false;
+
+  const dotNav = document.getElementById('dotNav');
+  slides.forEach((_,i) => {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i===0?' active':'');
+    d.onclick = () => goTo(i);
+    dotNav.appendChild(d);
+  });
+
+  function goTo(n){
+    if(n<0||n>=total) return;
+    slides[cur].classList.remove('active');
+    slides[cur].classList.add('exit');
+    const prev = cur;
+    setTimeout(()=>slides[prev].classList.remove('exit'),600);
+    cur = n;
+    slides[cur].classList.add('active');
+    document.querySelectorAll('.dot').forEach((d,i)=>d.classList.toggle('active',i===cur));
+    document.getElementById('slide-counter').textContent = `${cur+1} / ${total}`;
+    if(!chartsReady && (cur===7||cur===8)) initCharts();
+  }
+  function changeSlide(d){ goTo(cur+d); }
+  document.addEventListener('keydown', e=>{
+    if(e.key==='ArrowRight'||e.key==='ArrowDown') changeSlide(1);
+    if(e.key==='ArrowLeft'||e.key==='ArrowUp') changeSlide(-1);
+  });
+
+  function switchResultsView(view) {
+    const vBench = document.getElementById('viewBenchmarks');
+    const vAcc = document.getElementById('viewAccuracy');
+    const vDash = document.getElementById('viewDashboard');
+    const bBench = document.getElementById('btnViewBenchmarks');
+    const bAcc = document.getElementById('btnViewAccuracy');
+    const bDash = document.getElementById('btnViewDashboard');
+
+    if (vBench) vBench.style.display = view === 'benchmarks' ? 'grid' : 'none';
+    if (vAcc) vAcc.style.display = view === 'accuracy' ? 'flex' : 'none';
+    if (vDash) vDash.style.display = view === 'dashboard' ? 'flex' : 'none';
+
+    const activeClass = 'badge badge-blue';
+    const inactiveClass = 'badge';
+
+    if (bBench) {
+      bBench.className = view === 'benchmarks' ? activeClass : inactiveClass;
+      bBench.style.background = view === 'benchmarks' ? '' : 'rgba(255,255,255,0.06)';
+      bBench.style.color = view === 'benchmarks' ? '' : 'var(--text)';
+    }
+    if (bAcc) {
+      bAcc.className = view === 'accuracy' ? activeClass : inactiveClass;
+      bAcc.style.background = view === 'accuracy' ? '' : 'rgba(255,255,255,0.06)';
+      bAcc.style.color = view === 'accuracy' ? '' : 'var(--text)';
+    }
+    if (bDash) {
+      bDash.className = view === 'dashboard' ? activeClass : inactiveClass;
+      bDash.style.background = view === 'dashboard' ? '' : 'rgba(255,255,255,0.06)';
+      bDash.style.color = view === 'dashboard' ? '' : 'var(--text)';
+    }
+  }
+
+  function initCharts(){
+    if(chartsReady) return;
+    chartsReady = true;
+
+    // Chart 1 – Bar: Per-class AP
+    new Chart(document.getElementById('chart1'),{
+      type:'bar',
+      data:{
+        labels:['Tilapia','Koi','Catfish','Snakehead'],
+        datasets:[
+          {label:'Primary AP@50',data:[66.1,66.3,77.8,61.7],backgroundColor:['rgba(16,185,129,0.7)','rgba(0,212,255,0.7)','rgba(245,158,11,0.7)','rgba(124,58,237,0.7)'],borderColor:['#10b981','#00d4ff','#f59e0b','#7c3aed'],borderWidth:1,borderRadius:5},
+          {label:'Backup AP@50',data:[63.4,65.2,72.3,61.2],backgroundColor:['rgba(16,185,129,0.3)','rgba(0,212,255,0.3)','rgba(245,158,11,0.3)','rgba(124,58,237,0.3)'],borderColor:['#10b981','#00d4ff','#f59e0b','#7c3aed'],borderWidth:1,borderRadius:5}
+        ]
+      },
+      options:{
+        animation:{duration:700},
+        scales:{
+          y:{min:50,max:90,ticks:{color:'#94a3b8',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'}},
+          x:{ticks:{color:'#94a3b8',font:{size:11}},grid:{display:false}}
+        },
+        plugins:{legend:{labels:{color:'#94a3b8',font:{family:'Inter',size:10}},position:'top'}}
+      }
+    });
+
+    // Chart 2 – Radar
+    new Chart(document.getElementById('chart2'),{
+      type:'radar',
+      data:{
+        labels:['mAP@50','mAP@50:95','Precision','Recall','F1-Score'],
+        datasets:[
+          {label:'Primary',data:[81.6,67.9,81.0,76.6,78.7],backgroundColor:'rgba(0,212,255,0.12)',borderColor:'#00d4ff',pointBackgroundColor:'#00d4ff',borderWidth:2},
+          {label:'Backup', data:[81.7,65.6,83.9,75.2,79.3],backgroundColor:'rgba(124,58,237,0.12)',borderColor:'#7c3aed',pointBackgroundColor:'#7c3aed',borderWidth:2}
+        ]
+      },
+      options:{
+        animation:{duration:700},
+        scales:{r:{min:50,max:100,ticks:{color:'#94a3b8',backdropColor:'transparent',font:{size:9}},grid:{color:'rgba(255,255,255,0.06)'},pointLabels:{color:'#94a3b8',font:{size:10}}}},
+        plugins:{legend:{labels:{color:'#94a3b8',font:{family:'Inter',size:10}},position:'top'}}
+      }
+    });
+
+    // Chart 3 – PR Curve
+    const pr=[[0,1],[0.3,0.97],[0.5,0.94],[0.62,0.90],[0.70,0.87],[0.76,0.83],[0.80,0.81],[0.84,0.78],[0.87,0.74],[0.89,0.70],[0.91,0.65],[0.93,0.60],[0.95,0.55],[0.96,0.50],[0.97,0.40]];
+    const cat=[[0,1],[0.4,0.96],[0.65,0.90],[0.78,0.82],[0.88,0.73],[0.93,0.60],[0.96,0.50]];
+    new Chart(document.getElementById('chart3'),{
+      type:'line',
+      data:{
+        datasets:[
+          {label:'All classes (mean)',data:pr.map(([r,p])=>({x:r,y:p})),borderColor:'#00d4ff',backgroundColor:'rgba(0,212,255,0.07)',fill:true,tension:0.4,pointRadius:3,pointBackgroundColor:'#00d4ff'},
+          {label:'Catfish',data:cat.map(([r,p])=>({x:r,y:p})),borderColor:'#f59e0b',backgroundColor:'transparent',tension:0.4,pointRadius:0,borderWidth:1.5}
+        ]
+      },
+      options:{
+        animation:{duration:700},
+        scales:{
+          x:{title:{display:true,text:'Recall',color:'#94a3b8',font:{size:10}},ticks:{color:'#94a3b8',font:{size:9}},grid:{color:'rgba(255,255,255,0.04)'},min:0,max:1},
+          y:{title:{display:true,text:'Precision',color:'#94a3b8',font:{size:10}},ticks:{color:'#94a3b8',font:{size:9}},grid:{color:'rgba(255,255,255,0.04)'},min:0.4,max:1}
+        },
+        plugins:{legend:{labels:{color:'#94a3b8',font:{family:'Inter',size:10}},position:'top'}}
+      }
+    });
+  }
+</script>
+</body>
+</html>

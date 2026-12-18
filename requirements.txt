@@ -1,0 +1,15 @@
+# Core Deep Learning & Computer Vision
+torch>=2.2.0
+torchvision>=0.17.0
+ultralytics>=8.3.0
+opencv-python>=4.8.0
+numpy>=1.24.0
+tqdm>=4.66.0
+onnxruntime>=1.17.0
+
+# Web Application Dashboard (Option 1)
+fastapi>=0.110.0
+uvicorn>=0.28.0
+python-multipart>=0.0.9
+pyyaml>=6.0
+
